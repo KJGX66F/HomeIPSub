@@ -7,9 +7,13 @@
 const FRONT_SOURCES = [
   "https://tian.zmxoo.xyz/subapi", // Global Access 公益订阅
   "https://735754647.github.io/Free-Nodes/clash.yaml",
+  "https://cdn.jsdelivr.net/gh/sunmiao4458/free-proxy-airport@main/output/clash.yaml",
+  "https://cdn.jsdelivr.net/gh/shaoyouvip/free@main/mihomo.yaml",
 ];
 const VPNGATE_SOURCES = [
   "https://cdn.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@main/latest.csv",
+  "https://fastly.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@main/latest.csv",
+  "https://gcore.jsdelivr.net/gh/GeorgeXie2333/vpngate-list-mirror@main/latest.csv",
   "https://raw.githubusercontent.com/GeorgeXie2333/vpngate-list-mirror/main/latest.csv",
 ];
 const CACHE_KEY = "homeipsub:v1";
@@ -206,10 +210,23 @@ async function getData(env, frontOverrideURL) {
       }
     } catch {}
   }
-  const data = await buildData(env, null);
+  let data;
+  try {
+    data = await buildData(env, null);
+  } catch (e) {
+    // 源站全挂时发旧缓存，订阅链接永不返回错误（节点旧一点也比断订阅强）
+    if (memCache) return memCache.data;
+    if (env && env.SUB_KV) {
+      try {
+        const raw = await env.SUB_KV.get(CACHE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+    }
+    throw e;
+  }
   memCache = { at: data.at, data };
   if (env && env.SUB_KV) {
-    try { await env.SUB_KV.put(CACHE_KEY, JSON.stringify(data), { expirationTtl: 3600 }); } catch {}
+    try { await env.SUB_KV.put(CACHE_KEY, JSON.stringify(data), { expirationTtl: 7 * 24 * 3600 }); } catch {}
   }
   return data;
 }
@@ -284,6 +301,8 @@ export default {
           headers: {
             "Content-Type": "text/yaml; charset=utf-8",
             "Profile-Update-Interval": "1",
+            "Profile-Title": "HomeIPSub",
+            "Cache-Control": "public, max-age=300",
             "Content-Disposition": 'attachment; filename="HomeIPSub.yaml"',
           },
         });
@@ -298,7 +317,7 @@ export default {
     ctx.waitUntil(buildData(env, null).then(data => {
       memCache = { at: data.at, data };
       if (env && env.SUB_KV) {
-        return env.SUB_KV.put(CACHE_KEY, JSON.stringify(data), { expirationTtl: 3600 });
+        return env.SUB_KV.put(CACHE_KEY, JSON.stringify(data), { expirationTtl: 7 * 24 * 3600 });
       }
     }).catch(() => {}));
   },
