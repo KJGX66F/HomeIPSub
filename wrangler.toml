@@ -1,0 +1,16 @@
+name = "homeipsub"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# 每 30 分钟预热缓存（可选，删掉也能按需生成）
+[triggers]
+crons = ["*/30 * * * *"]
+
+# 可选：绑定 KV 做生成缓存。先在控制台建 KV 命名空间，再取消下面注释填 id。
+# [[kv_namespaces]]
+# binding = "SUB_KV"
+# id = "你的KV命名空间ID"
+
+# 可选：给订阅加令牌，取消注释并改成自己的随机串
+# [vars]
+# SUB_TOKEN = "改成随机字符串"
